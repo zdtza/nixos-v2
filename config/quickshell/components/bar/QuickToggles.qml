@@ -1,5 +1,5 @@
-// Quick toggles: active ones stay visible as indicators, inactive ones slide
-// out while the toggles' own area is hovered.
+// Quick toggles: active ones stay visible as indicators (except stay awake),
+// inactive ones slide out while the toggles' own area is hovered.
 import QtQuick
 import Quickshell
 import "../../services"
@@ -45,9 +45,10 @@ Item {
         layoutDirection: root.mirrored ? Qt.RightToLeft : Qt.LeftToRight
         anchors.verticalCenter: parent.verticalCenter
 
+        // Kept on permanently, so it only shows on hover rather than as an indicator.
         QuickToggleSlot {
             gapBefore: !root.mirrored
-            shown: StayAwakeService.active || root.expanded
+            shown: root.expanded
 
             QuickToggleButton {
                 icon: "󰅶"

@@ -3,6 +3,11 @@
 let
   target = "graphical-session.target";
 
+  # Started by Quickshell on the session's first unlock (LockScreen.qml). Autologin leaves the login keyring
+  # locked until the lock screen's PAM check unlocks it, so apps that read secrets at launch wait for this;
+  # started earlier, they hit the locked keyring and pop a separate unlock prompt.
+  unlockedTarget = "session-unlocked.target";
+
   # Started with the graphical session and restarted if it crashes.
   sessionService =
     {
@@ -10,12 +15,13 @@ let
       exec,
       after ? [ ],
       environment ? [ ],
+      wantedBy ? target,
     }:
     {
       Unit = {
         Description = description;
         PartOf = [ target ];
-        After = [ target ] ++ after;
+        After = [ wantedBy ] ++ after;
       };
       Service = {
         ExecStart = exec;
@@ -23,10 +29,16 @@ let
         Restart = "on-failure";
         RestartSec = 2;
       };
-      Install.WantedBy = [ target ];
+      Install.WantedBy = [ wantedBy ];
     };
 in
 {
+  systemd.user.targets.session-unlocked.Unit = {
+    Description = "Graphical session unlocked once";
+    PartOf = [ target ];
+    After = [ target ];
+  };
+
   systemd.user.services = {
     quickshell = sessionService {
       description = "Quickshell desktop shell";
@@ -61,6 +73,15 @@ in
     "1password" = sessionService {
       description = "1Password";
       exec = "/run/current-system/sw/bin/1password --silent";
+      wantedBy = unlockedTarget;
+    };
+
+    # Binary comes from the host's systemPackages. Replaces Bitwarden's own "start on login" entry, which runs
+    # before the keyring is unlocked; keep that setting off so it doesn't recreate ~/.config/autostart/bitwarden.desktop.
+    bitwarden = sessionService {
+      description = "Bitwarden";
+      exec = "/run/current-system/sw/bin/bitwarden --autostart";
+      wantedBy = unlockedTarget;
     };
 
     # Caffeine marker: hypridle skips its idle suspend while this is active (modules/home/hypridle.nix).

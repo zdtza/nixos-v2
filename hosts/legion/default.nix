@@ -180,7 +180,14 @@ in
     orca-slicer # 3D printing slicer
     zapzap # whatsapp client
     angryipscanner # network scanner
+    solaar # Logitech mouse/keyboard manager
+    bitwarden-desktop # password manager
+    freecad # 3d cad software
+    prusa-slicer # 3d printing slicer
   ];
+
+  # udev rules so solaar can talk to Logitech receivers without root.
+  hardware.logitech.wireless.enable = true;
 
   # NVIDIA rejects WebKitGTK's DMA-BUF buffers, crashing WebKit apps (e.g. orca-slicer) with Wayland "Error 71".
   environment.sessionVariables.WEBKIT_DISABLE_DMABUF_RENDERER = "1";

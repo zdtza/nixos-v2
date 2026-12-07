@@ -278,10 +278,11 @@ Scope {
     }
 
     // Hyprland registers desktop keybinds only after this session's first unlock (hyprland.lua, bind()).
-    // Write that marker and reload once; later unlocks find it and leave the config alone.
+    // Write that marker and reload once; later unlocks find it and leave the config alone. The first unlock
+    // also starts session-unlocked.target (modules/home/services.nix): the keyring is unlocked by now.
     Process {
         id: enableDesktopBinds
-        command: ["sh", "-c", "[ -e \"$1\" ] || { touch \"$1\" && hyprctl reload; }", "sh",
+        command: ["sh", "-c", "[ -e \"$1\" ] || { touch \"$1\" && hyprctl reload; systemctl --user start --no-block session-unlocked.target; }", "sh",
             `${Quickshell.env("XDG_RUNTIME_DIR")}/quickshell-unlocked-${Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE")}`]
     }
 

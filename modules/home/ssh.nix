@@ -20,6 +20,15 @@ in
 
       # Create: `ssh-keygen -t rsa -b 4096 -f ~/.ssh/id_rsa_azure`; copy with `wl-copy < ~/.ssh/id_rsa_azure.pub`.
       "ssh.dev.azure.com" = gitHost "~/.ssh/id_rsa_azure";
+
+      # Switchwire 3D printer (MainsailOS on a Pi 3B). Install key: `ssh-copy-id -i ~/.ssh/id_ed25519.pub pi@switchwire.local`.
+      "switchwire" = {
+        HostName = "switchwire.local";
+        User = "pi";
+        IdentityFile = "~/.ssh/id_ed25519";
+        IdentitiesOnly = true;
+        AddKeysToAgent = "yes";
+      };
     };
   };
 

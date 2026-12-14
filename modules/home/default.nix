@@ -18,6 +18,7 @@
     ./screenshot.nix
     ./text-capture.nix
     ./screen-record.nix
+    ./tasks.nix
     ./voxtype.nix
     ./nvim.nix
     ./go.nix

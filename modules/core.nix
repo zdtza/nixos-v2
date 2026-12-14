@@ -41,7 +41,6 @@ in
     {
       boot = {
         consoleLogLevel = 0;
-        initrd.verbose = false;
         kernelParams = [
           "quiet"
           "loglevel=0"
@@ -174,6 +173,9 @@ in
 
       stylix = {
         enable = true;
+        # Stylix master lags Home Manager master in bumping its release number after a branch-off;
+        # both track unstable (flake.nix), so the mismatch warning is a false alarm. Home Manager inherits this.
+        enableReleaseChecks = false;
         polarity = theme.polarity;
         base16Scheme = theme.colors;
         image = theme.wallpaper;

@@ -12,6 +12,7 @@ pragma Singleton
 //   workspaces    workspace switcher and taskbar
 //   quickToggles  caffeine, do-not-disturb and night light toggles
 //   clock         clock (click: clock and calendar panel)
+//   tasks         background NixOS rebuild/update jobs (click: open the job's terminal)
 //   tray          system tray and minimised windows
 //   bluetooth, audio, battery, network
 import QtQuick
@@ -21,7 +22,7 @@ QtObject {
     property string position: "top"
 
     property var start: ["workspaces"]
-    property var center: ["quickToggles", "clock"]
+    property var center: ["quickToggles", "clock", "tasks"]
     property var end: ["tray", "bluetooth", "audio", "battery", "network"]
 
     // The centre item that stays fixed in the middle of the bar; items before it

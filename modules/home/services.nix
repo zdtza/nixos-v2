@@ -76,14 +76,6 @@ in
       wantedBy = unlockedTarget;
     };
 
-    # Binary comes from the host's systemPackages. Replaces Bitwarden's own "start on login" entry, which runs
-    # before the keyring is unlocked; keep that setting off so it doesn't recreate ~/.config/autostart/bitwarden.desktop.
-    bitwarden = sessionService {
-      description = "Bitwarden";
-      exec = "/run/current-system/sw/bin/bitwarden --autostart";
-      wantedBy = unlockedTarget;
-    };
-
     # Caffeine marker: hypridle skips its idle suspend while this is active (modules/home/hypridle.nix).
     # Display power-off and lid handling are unaffected. Quickshell starts and stops it.
     stay-awake = {

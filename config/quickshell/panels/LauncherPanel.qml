@@ -261,7 +261,7 @@ Item {
                             anchors { left: parent.left; leftMargin: 28; verticalCenter: parent.verticalCenter }
                             width: 32
                             height: 32
-                            visible: !row.modelData.entry.glyph
+                            visible: !LauncherService.glyphOf(row.modelData.entry)
                             opacity: row.rowLaunching ? 0.35 : 1
                             source: row.modelData.entry.icon
                                 ? Quickshell.iconPath(row.modelData.entry.icon, true) : ""
@@ -273,8 +273,8 @@ Item {
 
                         ShellText {
                             anchors.centerIn: rowIcon
-                            visible: !!row.modelData.entry.glyph
-                            text: row.modelData.entry.glyph ?? ""
+                            visible: LauncherService.glyphOf(row.modelData.entry) !== ""
+                            text: LauncherService.glyphOf(row.modelData.entry)
                             size: 22
                         }
 

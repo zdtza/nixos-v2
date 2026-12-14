@@ -249,6 +249,13 @@ PanelWindow {
         }
 
         DelegateChoice {
+            roleValue: "tasks"
+            Tasks {
+                mirrored: bar.neighbours("tasks").before === "clock"
+            }
+        }
+
+        DelegateChoice {
             roleValue: "tray"
             Tray {
                 id: trayItem

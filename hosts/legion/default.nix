@@ -27,6 +27,7 @@ in
     ../../modules/sql-server.nix
     ../../modules/jellyfin.nix
     ../../modules/react-native.nix
+    ../../modules/auto-update.nix
   ];
 
   gpu = "nvidia";
@@ -35,9 +36,19 @@ in
 
   sqlServer.user = user;
 
-  jellyfin.user = user;
+  jellyfin = {
+    inherit user;
+    # Server only at boot; the web UI still opens only from the desktop entry.
+    autoStart = true;
+  };
 
   reactNative.user = user;
+
+  autoUpdate.user = user;
+
+  # System-wide git: rebuilds run as root (via pkexec) with a clean PATH, and Nix needs
+  # the git binary to fetch git+https flake inputs like hyprland-preview-share-picker.
+  programs.git.enable = true;
 
   wayland-desktop = {
     # Quickshell locks the session immediately after autologin.
@@ -159,6 +170,7 @@ in
     fd # file search tool
     unzip # unzip utility
     p7zip # 7z/rar/etc archives from the terminal (nautilus extracts natively via gnome-autoar)
+    file-roller # archive manager, default handler for zip/tar/7z
     lazygit # git UI
     nixfmt # Nix formatter
     nixd # Nix language server
@@ -181,7 +193,6 @@ in
     zapzap # whatsapp client
     angryipscanner # network scanner
     solaar # Logitech mouse/keyboard manager
-    bitwarden-desktop # password manager
     freecad # 3d cad software
     prusa-slicer # 3d printing slicer
   ];

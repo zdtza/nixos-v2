@@ -10,7 +10,7 @@ local function window_shadow(enabled)
 	return {
 		enabled = enabled,
 		range = 24,
-		render_power = 50,
+		render_power = 4,
 		color = 0x26000000,
 		color_inactive = 0x1a000000,
 		offset = { 0, 4 },
@@ -151,6 +151,8 @@ local floating_windows = {
 	{ class = "^com.gabm.satty$", center = true }, -- screenshot annotator (StartupWMClass)
 	{ name = "gnome-calculator", class = "^org.gnome.Calculator$", size = { 360, 616 } },
 	{ name = "floating-terminal", class = "^floating-terminal$" },
+	-- Terminals of background rebuild/update jobs (the `task` command), opened from the bar.
+	{ name = "task", class = "^task-", center = true },
 }
 
 for _, window in ipairs(floating_windows) do
@@ -619,6 +621,8 @@ end, { locked = true })
 
 bind("SUPER + S", "Toggle the terminal workspace", hl.dsp.workspace.toggle_special("terminal"))
 bind("SUPER + CTRL + S", "Move focused window to terminal workspace", hl.dsp.window.move({ workspace = "special:terminal" }))
+bind("SUPER + D", "Toggle the scratch workspace", hl.dsp.workspace.toggle_special("scratch"))
+bind("SUPER + SHIFT + D", "Move focused window to scratch workspace", hl.dsp.window.move({ workspace = "special:scratch" }))
 bind("SUPER + E", "Open Nautilus file manager", hl.dsp.exec_cmd("nautilus"))
 bind("SUPER + SHIFT + E", "Open Yazi file manager", hl.dsp.exec_cmd("launch-terminal-cwd yazi"))
 bind("SUPER + SHIFT + C", "Open VS Code in the focused terminal's directory", hl.dsp.exec_cmd("sh -c 'code \"$(terminal-cwd)\"'"))

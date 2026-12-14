@@ -71,17 +71,17 @@ Item {
     // Session actions for the power menu, the launcher opened in "power" mode
     // (power button). Searched like applications; glyphs stand in for icons.
     readonly property var powerEntries: [
+        { name: "Reboot", glyph: "󰜉", comment: "reboot",
+            command: ["systemctl", "reboot"] },
+        { name: "Log out", glyph: "󰍃", comment: "logout exit session",
+            command: ["uwsm", "stop"] },
         { name: "Lock", glyph: "󰌾", comment: "lock screen",
             command: ["qs", "ipc", "call", "lock", "animate"] },
-        { name: "Sleep", glyph: "󰤄", comment: "suspend",
+        { name: "Suspend", glyph: "󰤄", comment: "suspend",
             command: ["systemctl", "suspend-then-hibernate"] },
         { name: "Hibernate", glyph: "󰒲", comment: "",
             command: ["systemctl", "hibernate"] },
-        { name: "Log out", glyph: "󰍃", comment: "logout exit session",
-            command: ["uwsm", "stop"] },
-        { name: "Restart", glyph: "󰜉", comment: "reboot",
-            command: ["systemctl", "reboot"] },
-        { name: "Shut down", glyph: "󰐥", comment: "power off poweroff",
+        { name: "Power Off", glyph: "󰐥", comment: "power off poweroff",
             command: ["systemctl", "poweroff"] }
     ].map(action => ({
         isPower: true,
@@ -123,6 +123,15 @@ Item {
         const ipc = toplevel?.lastIpcObject ?? {};
         return [extraClass, ipc.class, ipc.initialClass, toplevel?.wayland?.appId]
             .map(root.normalizedIdentifier).filter(key => key !== "");
+    }
+
+    // Glyph drawn in place of an entry's icon: power actions, and desktop
+    // entries that should match their bar icon (TaskService).
+    function glyphOf(entry: var): string {
+        if (entry?.glyph)
+            return entry.glyph;
+        const id = String(entry?.id ?? "");
+        return TaskService.tasks.find(task => task.desktopId === id)?.icon ?? "";
     }
 
     function beginLaunchTracking(entry: DesktopEntry, tag: string, workspace: int): void {
@@ -227,8 +236,47 @@ Item {
             `hl.dsp.exec_cmd("${line.replace(/[\\"]/g, "\\$&")}"${ruleTable})`]);
     }
 
+    // Matches the per-monitor workspaces minimise_window parks windows on
+    // (config/hypr/hyprland.lua).
+    readonly property string minimisedPrefix: "special:minimised-"
+
+    // A minimised window of entry's app, preferring the focused monitor's; null if none.
+    function minimisedWindowOf(entry: DesktopEntry): var {
+        // The executable counts only when run bare: a browser opening a web app
+        // (`firefox --new-tab <url>`) is not that app's window.
+        const executable = entry.command.length === 1
+            ? String(entry.command[0]).split("/").pop() : "";
+        const keys = [entry.id, entry.startupClass, executable]
+            .map(root.normalizedIdentifier).filter(key => key !== "");
+        const matches = Hyprland.toplevels.values.filter(toplevel =>
+            String(toplevel.workspace?.name ?? "").startsWith(root.minimisedPrefix)
+            && root.windowKeys(root.normalizedAddress(toplevel.address), "")
+                .some(key => keys.includes(key)));
+        const ownMonitor = root.minimisedPrefix + String(Hyprland.focusedMonitor?.name ?? "");
+        return matches.find(toplevel => toplevel.workspace.name === ownMonitor)
+            ?? matches[matches.length - 1] ?? null;
+    }
+
+    // Moves a minimised window onto the focused workspace, which also focuses it.
+    function restoreMinimised(toplevel: var): bool {
+        const workspace = Hyprland.focusedWorkspace;
+        const address = "0x" + root.normalizedAddress(toplevel?.address);
+        if (!workspace || address === "0x")
+            return false;
+        const id = Number(workspace.id ?? 0);
+        const target = id > 0 ? String(id) : `"${workspace.name}"`;
+        Hyprland.dispatch(Hyprland.usingLua
+            ? `hl.dsp.window.move({ workspace = ${target}, window = "address:${address}" })`
+            : `movetoworkspace ${id > 0 ? id : workspace.name},address:${address}`);
+        return true;
+    }
+
     function launch(entry: DesktopEntry): void {
         if (!entry)
+            return;
+        // Opening an app that is minimised brings its window back instead of a new instance.
+        const minimised = root.minimisedWindowOf(entry);
+        if (minimised && root.restoreMinimised(minimised))
             return;
         const tracked = !entry.categories.includes(root.windowlessCategory);
         const tag = tracked ? `qslaunch-${++root.launchSerial}` : "";

@@ -12,7 +12,11 @@ Item {
     property color inactiveColor: Theme.textSecondary
     property real iconSize: 14
 
+    // Off: right-click acts like left-click. On: it emits rightClicked instead.
+    property bool rightClickable: false
+
     signal clicked()
+    signal rightClicked()
 
     anchors.fill: parent
 
@@ -37,6 +41,11 @@ Item {
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: root.clicked()
+        onClicked: mouse => {
+            if (root.rightClickable && mouse.button === Qt.RightButton)
+                root.rightClicked();
+            else
+                root.clicked();
+        }
     }
 }

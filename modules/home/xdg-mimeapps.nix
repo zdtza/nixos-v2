@@ -28,6 +28,15 @@ let
     "audio/wav" = "mpv.desktop";
     "audio/mp4" = "mpv.desktop";
 
+    "application/zip" = "org.gnome.FileRoller.desktop";
+    "application/x-7z-compressed" = "org.gnome.FileRoller.desktop";
+    "application/vnd.rar" = "org.gnome.FileRoller.desktop";
+    "application/x-tar" = "org.gnome.FileRoller.desktop";
+    "application/x-compressed-tar" = "org.gnome.FileRoller.desktop";
+    "application/x-xz-compressed-tar" = "org.gnome.FileRoller.desktop";
+    "application/x-zstd-compressed-tar" = "org.gnome.FileRoller.desktop";
+    "application/gzip" = "org.gnome.FileRoller.desktop";
+
     "application/x-code-workspace" = "code.desktop";
 
     "text/english" = "code.desktop";

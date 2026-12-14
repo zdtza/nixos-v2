@@ -47,7 +47,7 @@ let
       | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}')
 
     if [ -z "$text" ]; then
-      notify-send --app-name="Text Capture" -u low "No text found" "Nothing was recognised in the selection."
+      notify-send --app-name="Text Capture" -u low "No text found" "Nothing was recognised in the selection"
       exit 1
     fi
 

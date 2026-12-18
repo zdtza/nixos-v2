@@ -59,6 +59,49 @@ Item {
         return applications.sort((a, b) => a.entry.name.localeCompare(b.entry.name));
     }
 
+    // Popularity of each desktop entry, saved across restarts: { [id]: { score, at } }.
+    // Each launch adds 1 to a score that halves every usageHalfLife, so apps
+    // opened often lately outrank ones that were popular long ago.
+    property var usage: ({})
+    readonly property real usageHalfLife: 14 * 24 * 60 * 60 * 1000
+
+    function popularity(id: string): real {
+        const record = root.usage[id];
+        if (!record)
+            return 0;
+        return record.score * Math.pow(0.5, (Date.now() - record.at) / root.usageHalfLife);
+    }
+
+    function recordLaunch(id: string): void {
+        if (!id)
+            return;
+        const next = Object.assign({}, root.usage);
+        next[id] = { score: root.popularity(id) + 1, at: Date.now() };
+        // Forget apps whose score has decayed to nothing.
+        for (const key of Object.keys(next)) {
+            if (root.popularity(key) < 0.01 && key !== id)
+                delete next[key];
+        }
+        root.usage = next;
+        usageFile.setText(JSON.stringify(next) + "\n");
+    }
+
+    FileView {
+        id: usageFile
+        path: Quickshell.statePath("launcher-usage.json")
+        preload: true
+        atomicWrites: true
+        printErrors: false
+        onLoaded: {
+            try {
+                const saved = JSON.parse(text() || "{}");
+                root.usage = saved && typeof saved === "object" ? saved : {};
+            } catch (error) {
+                root.usage = {};
+            }
+        }
+    }
+
     function matchTier(item: var, token: string): int {
         if (item.name.startsWith(token)) return 0;
         if (item.name.includes(token)) return 1;
@@ -125,13 +168,20 @@ Item {
             .map(root.normalizedIdentifier).filter(key => key !== "");
     }
 
-    // Glyph drawn in place of an entry's icon: power actions, and desktop
-    // entries that should match their bar icon (TaskService).
+    // Desktop entries drawn with a Nerd Font glyph instead of a theme icon.
+    readonly property var entryGlyphs: ({
+        "screen-record": "", // matches the bar's recording indicator
+        "screen-record-webcam": "\u{F05A0}" // nf-md-webcam
+    })
+
+    // Glyph drawn in place of an entry's icon: power actions, desktop entries
+    // that should match their bar icon (TaskService), and entryGlyphs.
     function glyphOf(entry: var): string {
         if (entry?.glyph)
             return entry.glyph;
         const id = String(entry?.id ?? "");
-        return TaskService.tasks.find(task => task.desktopId === id)?.icon ?? "";
+        return root.entryGlyphs[id]
+            ?? TaskService.tasks.find(task => task.desktopId === id)?.icon ?? "";
     }
 
     function beginLaunchTracking(entry: DesktopEntry, tag: string, workspace: int): void {
@@ -274,6 +324,7 @@ Item {
     function launch(entry: DesktopEntry): void {
         if (!entry)
             return;
+        root.recordLaunch(String(entry.id ?? ""));
         // Opening an app that is minimised brings its window back instead of a new instance.
         const minimised = root.minimisedWindowOf(entry);
         if (minimised && root.restoreMinimised(minimised))

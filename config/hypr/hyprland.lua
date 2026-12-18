@@ -72,6 +72,10 @@ hl.config({
 	dwindle = {
 		preserve_split = true,
 	},
+	-- Chromium/Electron apps (VS Code) request wide colour gamut, so fullscreening one
+	-- auto-switched the HDR-capable ultrawide to HDR, which needs 10-bit output it isn't
+	-- in, and fullscreen failed. Keep fullscreen in SDR.
+	render = { cm_auto_hdr = 0 },
 	misc = {
 		disable_hyprland_logo = true,
 		disable_splash_rendering = true,

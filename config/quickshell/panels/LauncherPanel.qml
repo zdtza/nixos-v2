@@ -48,9 +48,16 @@ Item {
                 tier = Math.max(tier, tokenTier);
             }
             if (tier !== -1)
-                matches.push({ item, tier });
+                matches.push({ item, tier,
+                    popularity: LauncherService.popularity(String(item.entry.id ?? "")) });
         }
-        const found = matches.sort((a, b) => a.tier - b.tier
+        // Name matches (prefix or substring) come first, then fuzzy name matches,
+        // then category/description matches; within each, the most opened apps
+        // lead, so "code" finds VS Code before a rarely used "Codecs".
+        const group = tier => tier <= 1 ? 0 : tier - 1;
+        const found = matches.sort((a, b) => group(a.tier) - group(b.tier)
+            || b.popularity - a.popularity
+            || a.tier - b.tier
             || a.item.entry.name.localeCompare(b.item.entry.name)).map(match => match.item);
         return found.length > 0 || root.isPower || LauncherService.entries.length === 0
             ? found : LauncherService.fallbackResults(root.query);

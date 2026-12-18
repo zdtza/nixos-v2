@@ -112,7 +112,7 @@ in
 
   xdg.desktopEntries = {
     screen-record = {
-      name = "Record Screen";
+      name = "Record";
       comment = "Record a monitor, window or region; stop from the bar or run again";
       exec = "screen-record";
       icon = "media-record";
@@ -126,7 +126,7 @@ in
     };
 
     screen-record-webcam = {
-      name = "Record Screen with Webcam";
+      name = "Record w/ Webcam";
       comment = "Record with a movable webcam overlay; stop from the bar or run again";
       exec = "screen-record --webcam";
       icon = "camera-web";

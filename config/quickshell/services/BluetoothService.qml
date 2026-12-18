@@ -20,6 +20,9 @@ Item {
     readonly property string icon: !powered ? "󰂲" : connectedDevices.length > 0 ? "󰂱" : "󰂯"
 
     property int scannerUsers: 0
+    // Discovery never finishes on its own, so a refresh counts as searching
+    // for a fixed window after discovery restarts.
+    readonly property bool refreshing: powered && refreshTimer.running
     property bool scannerActive: false
     property var connectedAddresses: ({})
     property bool connectionSnapshotReady: false
@@ -99,10 +102,29 @@ Item {
 
     function activate(device: var): void {
         if (!powered || !device || isConnected(device) || device.pairing) return;
-        // Explicit selection is consent to trust device for future reconnects.
-        device.trusted = true;
-        if (device.paired) device.connect();
-        else device.pair();
+        if (device.paired) {
+            // Explicit selection is consent to trust device for future reconnects.
+            device.trusted = true;
+            device.connect();
+        } else {
+            // Trust only once pairing succeeds: BlueZ never expires a trusted
+            // device, so a failed attempt would leave it listed forever.
+            device.pair();
+        }
+    }
+
+    // Trust a device as soon as a pairing started here completes.
+    Instantiator {
+        model: root.deviceObjects
+
+        Connections {
+            required property var modelData
+            target: modelData
+            function onPairedChanged(): void {
+                if (modelData.paired && !modelData.trusted)
+                    modelData.trusted = true;
+            }
+        }
     }
 
     function disconnect(device: var): void {
@@ -111,6 +133,22 @@ Item {
 
     function forget(device: var): void {
         if (device && device.paired) device.forget();
+    }
+
+    function refresh(): void {
+        if (!powered || refreshing) return;
+        refreshTimer.restart();
+        // The discovery timer below starts it again while the panel is open.
+        if (adapter.discovering) adapter.discovering = false;
+    }
+
+    function stopRefresh(): void {
+        refreshTimer.stop();
+    }
+
+    Timer {
+        id: refreshTimer
+        interval: 8000
     }
 
     function acquireScanner(): void {

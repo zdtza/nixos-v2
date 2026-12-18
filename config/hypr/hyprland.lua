@@ -747,6 +747,8 @@ bind("F9", "Stop voice dictation recording", hl.dsp.exec_cmd("voxtype record sto
 
 bind("SUPER + space", "Open or close the application launcher", hl.dsp.global("quickshell:launcher"))
 bind("SUPER + grave", "Open or close the application launcher", hl.dsp.global("quickshell:launcher"))
+bind("SUPER + ALT + space", "Open or close the system menu (rebuild, update, recording)", hl.dsp.exec_cmd("qs ipc call panels toggle system"))
+bind("SUPER + CTRL + space", "Open or close the power menu", hl.dsp.exec_cmd("qs ipc call panels toggle power"))
 bind("SUPER + CTRL + C", "Open or close the clock panel", hl.dsp.exec_cmd("qs ipc call panels toggle clock"))
 bind("SUPER + CTRL + L", "Open or close the night-light panel", hl.dsp.exec_cmd("qs ipc call panels toggle nightlight"))
 bind("SUPER + CTRL + R", "Open or close the system tray", hl.dsp.exec_cmd("qs ipc call panels toggle tray"))

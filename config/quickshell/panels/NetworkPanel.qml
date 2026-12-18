@@ -164,6 +164,7 @@ Item {
             phraseIndex = 0;
             NetworkService.acquireScanner();
             NetworkService.acquireDetails();
+            NetworkService.refresh();
             if (networks.length > 0)
                 selectedSsid = networks[0].ssid;
             Qt.callLater(() => networkList.forceActiveFocus());
@@ -293,6 +294,10 @@ Item {
             icon: NetworkService.icon
             title: NetworkService.connectionName
             status: root.statusText
+            refreshable: NetworkService.wifiEnabled
+            refreshing: NetworkService.refreshing
+            onRefreshRequested: NetworkService.refresh()
+            onStopRequested: NetworkService.stopRefresh()
             ToggleSwitch {
                 checked: NetworkService.wifiEnabled
                 onToggled: NetworkService.toggleWifi()
@@ -402,12 +407,12 @@ Item {
 
                             RowActionButton {
                                 visible: networkRow.modelData.connected
-                                icon: "󰅖"
+                                icon: ""
                                 onClicked: NetworkService.disconnect(String(networkRow.modelData.ssid))
                             }
                             RowActionButton {
                                 visible: networkRow.modelData.known || networkRow.modelData.connected
-                                icon: "󰆴"
+                                icon: "󰅖"
                                 onClicked: NetworkService.forget(String(networkRow.modelData.ssid))
                             }
 
@@ -540,7 +545,8 @@ Item {
             id: availableHeader
             width: parent.width
             title: "AVAILABLE"
-            detail: NetworkService.wifiEnabled ? "SCANNING" : "WI-FI OFF"
+            detail: !NetworkService.wifiEnabled ? "WI-FI OFF"
+                : NetworkService.refreshing ? "SCANNING" : "READY"
         }
 
         ScrollArea {

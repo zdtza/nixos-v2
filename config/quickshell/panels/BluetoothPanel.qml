@@ -36,8 +36,7 @@ Item {
         }
         if (connectedDevices.length > 0)
             return phrases[phraseIndex % phrases.length];
-        return BluetoothService.adapter && BluetoothService.adapter.discovering
-            ? "SCANNING" : "READY TO CONNECT";
+        return BluetoothService.refreshing ? "SCANNING" : "READY TO CONNECT";
     }
 
     function deviceStatus(device: var): string {
@@ -47,7 +46,7 @@ Item {
         if (BluetoothService.isConnected(device))
             return device.batteryAvailable
                 ? "Connected · " + Math.round(Number(device.battery) * 100) + "%" : "Connected";
-        return device.paired ? "Paired" : "Available";
+        return device.paired ? "Known device" : "Available";
     }
 
     property int phraseIndex: 0
@@ -99,6 +98,7 @@ Item {
             phraseIndex = 0;
             selectedDevice = keyboardDevices.length > 0 ? keyboardDevices[0] : null;
             BluetoothService.acquireScanner();
+            BluetoothService.refresh();
         } else {
             BluetoothService.releaseScanner();
         }
@@ -182,6 +182,10 @@ Item {
             icon: BluetoothService.icon
             title: "Bluetooth"
             status: root.statusText
+            refreshable: BluetoothService.powered
+            refreshing: BluetoothService.refreshing
+            onRefreshRequested: BluetoothService.refresh()
+            onStopRequested: BluetoothService.stopRefresh()
             ToggleSwitch {
                 checked: BluetoothService.powered
                 onToggled: BluetoothService.toggle()
@@ -221,11 +225,11 @@ Item {
                             clickable: false
 
                             RowActionButton {
-                                icon: "󰅖"
+                                icon: ""
                                 onClicked: BluetoothService.disconnect(connectedRow.modelData)
                             }
                             RowActionButton {
-                                icon: "󰆴"
+                                icon: "󰅖"
                                 onClicked: BluetoothService.forget(connectedRow.modelData)
                             }
                         }
@@ -239,8 +243,7 @@ Item {
                     SectionHeader {
                         id: availableHeader
                         title: "AVAILABLE"
-                        detail: BluetoothService.adapter && BluetoothService.adapter.discovering
-                            ? "SCANNING" : "READY"
+                        detail: BluetoothService.refreshing ? "SCANNING" : "READY"
                     }
 
                     ShellText {
@@ -265,7 +268,7 @@ Item {
 
                             RowActionButton {
                                 visible: availableRow.modelData.paired
-                                icon: "󰆴"
+                                icon: "󰅖"
                                 onClicked: BluetoothService.forget(availableRow.modelData)
                             }
                         }
@@ -282,7 +285,7 @@ Item {
         icon: BluetoothService.deviceIcon(modelData)
         title: BluetoothService.deviceLabel(modelData)
         subtitle: root.deviceStatus(modelData)
-        trailingIcon: BluetoothService.isConnected(modelData) ? "󰂱" : (modelData.paired ? "󰌾" : "")
+        trailingIcon: BluetoothService.isConnected(modelData) ? "󰂱" : (modelData.paired ? "" : "")
         selected: root.selectedDevice === modelData
         // Connected devices have their own section, so a filled selection can't be mistaken for one.
         selectionFill: true

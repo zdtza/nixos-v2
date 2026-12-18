@@ -44,20 +44,38 @@ Item {
         return launches[id] !== undefined;
     }
 
+    function entryItem(entry: DesktopEntry): var {
+        return {
+            entry,
+            name: entry.name.toLowerCase(),
+            categories: Array.from(entry.categories ?? []).join(" ").toLowerCase(),
+            description: `${entry.comment ?? ""} ${entry.genericName ?? ""}`.toLowerCase()
+        };
+    }
+
+    // Desktop entries listed in the system menu (Super+Alt+Space, the launcher
+    // in "system" mode) instead of among applications, in menu order.
+    readonly property var systemEntryIds: [
+        "nixos-rebuild",
+        "nixos-update",
+        "screen-record",
+        "screen-record-webcam"
+    ]
+
     readonly property var entries: {
         const applications = [];
         for (const entry of DesktopEntries.applications.values) {
-            if (entry.noDisplay)
+            if (entry.noDisplay || root.systemEntryIds.includes(entry.id))
                 continue;
-            applications.push({
-                entry,
-                name: entry.name.toLowerCase(),
-                categories: Array.from(entry.categories ?? []).join(" ").toLowerCase(),
-                description: `${entry.comment ?? ""} ${entry.genericName ?? ""}`.toLowerCase()
-            });
+            applications.push(root.entryItem(entry));
         }
         return applications.sort((a, b) => a.entry.name.localeCompare(b.entry.name));
     }
+
+    readonly property var systemEntries: root.systemEntryIds
+        .map(id => DesktopEntries.applications.values.find(entry => entry.id === id))
+        .filter(entry => !!entry)
+        .map(entry => root.entryItem(entry))
 
     // Popularity of each desktop entry, saved across restarts: { [id]: { score, at } }.
     // Each launch adds 1 to a score that halves every usageHalfLife, so apps

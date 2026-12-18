@@ -17,9 +17,8 @@ Item {
     readonly property bool requiresKeyboardFocus: true
     readonly property int outputPercent: Math.round(AudioService.outputVolume * 100)
     readonly property int inputPercent: Math.round(AudioService.inputVolume * 100)
-    // Keyboard order: outputs, the channel-swap row, then inputs.
-    readonly property int swapRowIndex: AudioService.outputs.length
-    readonly property int keyboardRowCount: swapRowIndex + 1 + AudioService.inputs.length
+    // Keyboard order: outputs, then inputs.
+    readonly property int keyboardRowCount: AudioService.outputs.length + AudioService.inputs.length
     property int selectedDeviceIndex: 0
 
     visible: available
@@ -32,16 +31,15 @@ Item {
     }
 
     function activateSelectedDevice(): void {
-        if (selectedDeviceIndex < swapRowIndex)
+        const outputCount = AudioService.outputs.length;
+        if (selectedDeviceIndex < outputCount)
             AudioService.selectOutput(AudioService.outputs[selectedDeviceIndex]);
-        else if (selectedDeviceIndex === swapRowIndex)
-            AudioService.setSwapChannels(!AudioService.swapChannels);
         else
-            AudioService.selectInput(AudioService.inputs[selectedDeviceIndex - swapRowIndex - 1]);
+            AudioService.selectInput(AudioService.inputs[selectedDeviceIndex - outputCount]);
     }
 
     function adjustSelectedVolume(offset: real): void {
-        if (selectedDeviceIndex <= swapRowIndex)
+        if (selectedDeviceIndex < AudioService.outputs.length)
             AudioService.adjustOutputVolume(offset * AudioService.outputStep);
         else
             AudioService.adjustInputVolume(offset * AudioService.inputStep);
@@ -173,30 +171,6 @@ Item {
                     onActivated: AudioService.selectOutput(modelData)
                 }
             }
-
-            ListRow {
-                height: 36
-                iconSize: 14
-                iconWidth: 16
-                icon: "󰓡"
-                title: "Swap left and right"
-                clickable: AudioService.outputs.length > 0
-                selected: root.selectedDeviceIndex === root.swapRowIndex
-                onHoverSelected: root.selectedDeviceIndex = root.swapRowIndex
-                onActivated: {
-                    root.selectedDeviceIndex = root.swapRowIndex;
-                    AudioService.setSwapChannels(!AudioService.swapChannels);
-                }
-
-                overlay: ToggleSwitch {
-                    anchors.right: parent.right
-                    anchors.rightMargin: 10
-                    anchors.verticalCenter: parent.verticalCenter
-                    available: AudioService.outputs.length > 0
-                    checked: AudioService.swapChannels
-                    onToggled: AudioService.setSwapChannels(!AudioService.swapChannels)
-                }
-            }
         }
 
         Separator {}
@@ -255,7 +229,7 @@ Item {
 
                 DeviceRow {
                     icon: "󰍬"
-                    deviceIndex: root.swapRowIndex + 1 + index
+                    deviceIndex: AudioService.outputs.length + index
                     current: AudioService.input === modelData
                     onActivated: AudioService.selectInput(modelData)
                 }
@@ -266,7 +240,7 @@ Item {
     component DeviceRow: ListRow {
         required property var modelData
         required property int index
-        // Keyboard position: outputs, the swap row, then inputs.
+        // Keyboard position: outputs, then inputs.
         property int deviceIndex: index
 
         height: 36

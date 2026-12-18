@@ -16,6 +16,7 @@ PanelWindow {
     readonly property var panelEntries: [
         ["launcher", launcher],
         ["power", powerMenu],
+        ["system", systemMenu],
         ["nightlight", nightLight],
         ["monitor", monitor]
     ]
@@ -140,6 +141,7 @@ PanelWindow {
     // position themselves, so these take no room.
     LauncherPanel { id: launcher }
     LauncherPanel { id: powerMenu; mode: "power" }
+    LauncherPanel { id: systemMenu; mode: "system" }
     MonitorPanel { id: monitor }
     NightLightTogglePanel { id: nightLight }
 

@@ -3,6 +3,8 @@ import "../primitives"
 import "../../services"
 
 // Shared panel heading: icon, title/status labels, optional trailing control.
+// A refreshable hero's icon is a refresh button: clicking starts a refresh,
+// the icon pulses while it runs, and clicking again stops it.
 Item {
     id: root
 
@@ -11,8 +13,13 @@ Item {
     property string title: ""
     property string status: ""
     property real trailingMargin: 14
+    property bool refreshable: false
+    property bool refreshing: false
     default property alias trailingData: trailingSlot.data
     readonly property alias statusLabel: statusText
+
+    signal refreshRequested()
+    signal stopRequested()
 
     implicitHeight: Math.max(heroIcon.implicitHeight, labels.implicitHeight, trailingSlot.implicitHeight)
 
@@ -22,6 +29,21 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         text: root.icon
         size: root.iconSize
+
+        SequentialAnimation on opacity {
+            running: root.refreshing
+            loops: Animation.Infinite
+            onRunningChanged: if (!running) heroIcon.opacity = 1
+            NumberAnimation { to: 0.3; duration: 700; easing.type: Easing.InOutSine }
+            NumberAnimation { to: 1; duration: 700; easing.type: Easing.InOutSine }
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            enabled: root.refreshable
+            cursorShape: Qt.PointingHandCursor
+            onClicked: root.refreshing ? root.stopRequested() : root.refreshRequested()
+        }
     }
 
     Column {

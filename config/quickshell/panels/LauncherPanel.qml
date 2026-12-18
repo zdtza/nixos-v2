@@ -1,7 +1,8 @@
 pragma ComponentBehavior: Bound
 
 // Application launcher drawer, opened from the 4-square bar button or Super+Space.
-// With `mode: "power"` it is the power menu instead, opened by the power button.
+// With `mode: "power"` it is the power menu instead, opened by the power button;
+// with `mode: "system"` it is the system menu (rebuild, update, recording), Super+Alt+Space.
 import QtQuick
 import Quickshell
 import "../components/panels"
@@ -13,12 +14,14 @@ Item {
 
     readonly property bool opened: PanelService.activePanel === root
     readonly property bool requiresKeyboardFocus: true
-    // "apps" lists applications; "power" lists session actions (power menu).
+    // "apps" lists applications; "power" lists session actions (power menu);
+    // "system" lists system actions (system menu).
     property string mode: "apps"
     readonly property bool isPower: root.mode === "power"
-    readonly property bool isLauncher: !root.isPower
-    readonly property var sourceEntries: root.isPower
-        ? LauncherService.powerEntries : LauncherService.entries
+    readonly property bool isLauncher: root.mode === "apps"
+    readonly property var sourceEntries: root.isPower ? LauncherService.powerEntries
+        : root.mode === "system" ? LauncherService.systemEntries
+        : LauncherService.entries
 
     property int currentIndex: 0
     property string query: ""
@@ -59,7 +62,7 @@ Item {
             || b.popularity - a.popularity
             || a.tier - b.tier
             || a.item.entry.name.localeCompare(b.item.entry.name)).map(match => match.item);
-        return found.length > 0 || root.isPower || LauncherService.entries.length === 0
+        return found.length > 0 || !root.isLauncher || LauncherService.entries.length === 0
             ? found : LauncherService.fallbackResults(root.query);
     }
 
@@ -167,10 +170,10 @@ Item {
         centeredVertically: true
         contentMargins: 0
         contentSpacing: 0
-        panelWidth: root.isPower ? 350 : 420
-        // Search plus exactly nine application rows, or every power action
-        // (64px rows, 4px spacing).
-        readonly property int rowCount: root.isPower ? LauncherService.powerEntries.length : 9
+        panelWidth: root.isLauncher ? 420 : 350
+        // Search plus exactly nine application rows, or every power or system
+        // action (64px rows, 4px spacing).
+        readonly property int rowCount: root.isLauncher ? 9 : root.sourceEntries.length
         panelHeight: Math.min(16 + searchBox.height + 12 + panel.rowCount * 68 - 4 + 16,
             (panel.screen?.height ?? 800)
             - PanelService.panelBarInset - PanelService.panelGap * 2)
@@ -323,13 +326,26 @@ Item {
                     }
                 }
 
-                ShellText {
+                Column {
                     anchors.centerIn: parent
                     visible: root.results.length === 0
-                    text: LauncherService.entries.length === 0 ? "LOADING APPLICATIONS…" : "NO MATCHES"
-                    color: Theme.textSecondary
-                    font.letterSpacing: 1
-                    size: 12
+                    spacing: 10
+
+                    ShellText {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        visible: LauncherService.entries.length > 0
+                        text: "󰈉" // nf-md-eye_off
+                        color: Theme.textSecondary
+                        size: 28
+                    }
+
+                    ShellText {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: LauncherService.entries.length === 0 ? "LOADING APPLICATIONS…" : "NO MATCHES"
+                        color: Theme.textSecondary
+                        font.letterSpacing: 1
+                        size: 12
+                    }
                 }
 
             }

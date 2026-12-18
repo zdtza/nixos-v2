@@ -26,6 +26,8 @@ Item {
     readonly property var wifiNetworks: snapshotNetworks()
 
     property int scannerUsers: 0
+    // A one-off rescan requested from the panel; nmcli returns once it finishes.
+    readonly property bool refreshing: rescanProcess.running
     property int detailsUsers: 0
     property var info: ({})
     property real previousRxBytes: 0
@@ -159,6 +161,20 @@ printf 'internet_ping_ms\\t%s\\n' "$(ping_ms "$probe")"
             network.connect();
         }
         return true;
+    }
+
+    function refresh(): void {
+        if (wifiAvailable && wifiEnabled && !rescanProcess.running)
+            rescanProcess.running = true;
+    }
+
+    function stopRefresh(): void {
+        rescanProcess.running = false;
+    }
+
+    Process {
+        id: rescanProcess
+        command: ["nmcli", "-t", "-f", "SSID", "device", "wifi", "list", "--rescan", "yes"]
     }
 
     function disconnect(ssid: string): void {

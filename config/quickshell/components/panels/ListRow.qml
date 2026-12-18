@@ -3,8 +3,8 @@ import "../primitives"
 import "../../services"
 import "../.."
 
-// Selectable panel list row: icon, title over an optional subtitle, action
-// buttons shown while selected, and a trailing status glyph.
+// Selectable panel list row: icon, title over an optional subtitle, and a
+// trailing status glyph that the row's action buttons replace while selected.
 Rectangle {
     id: root
 
@@ -35,6 +35,10 @@ Rectangle {
     signal hoverSelected()
 
     readonly property bool highlighted: selected && !contentHidden
+    // Row only counts children that are themselves visible, so this is true
+    // when at least one action applies to this row.
+    readonly property bool hasActions: actionRow.implicitWidth > 0
+    readonly property bool showActions: selected && hasActions
 
     width: parent ? parent.width : 0
     height: 48
@@ -69,9 +73,9 @@ Rectangle {
         Column {
             anchors.left: iconText.right
             anchors.leftMargin: root.titleLeftMargin
-            anchors.right: actionRow.visible ? actionRow.left
+            anchors.right: root.showActions ? actionRow.left
                 : trailingText.visible ? trailingText.left : parent.right
-            anchors.rightMargin: actionRow.visible || trailingText.visible ? 8 : 16
+            anchors.rightMargin: root.showActions || trailingText.visible ? 8 : 16
             anchors.verticalCenter: parent.verticalCenter
             spacing: 1
 
@@ -96,16 +100,19 @@ Rectangle {
         Row {
             id: actionRow
             z: 2
-            visible: root.selected
-            anchors.right: trailingText.visible ? trailingText.left : parent.right
-            anchors.rightMargin: 16
+            // Hidden with opacity, not visible, so hasActions can still see
+            // which buttons apply while the row is not selected.
+            opacity: root.showActions ? 1 : 0
+            enabled: root.showActions
+            anchors.right: parent.right
+            anchors.rightMargin: 10
             anchors.verticalCenter: parent.verticalCenter
             spacing: 8
         }
 
         ShellText {
             id: trailingText
-            visible: text !== ""
+            visible: text !== "" && !root.showActions
             anchors.right: parent.right
             anchors.rightMargin: 16
             anchors.verticalCenter: parent.verticalCenter

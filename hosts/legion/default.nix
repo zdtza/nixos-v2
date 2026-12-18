@@ -32,6 +32,15 @@ in
 
   gpu = "nvidia";
 
+  # The NVMe that used to hold Windows 11, reformatted as spare storage.
+  # nofail: a missing or unformatted drive must not stop boot.
+  # Owned by the user via a one-time chown, which lives on the filesystem itself.
+  fileSystems."/data" = {
+    device = "/dev/disk/by-uuid/5bc12a8b-d5eb-43af-a6bc-71ae38764150";
+    fsType = "btrfs";
+    options = [ "compress=zstd" "noatime" "nofail" ];
+  };
+
   windows.user = user;
 
   sqlServer.user = user;

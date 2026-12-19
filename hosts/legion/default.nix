@@ -19,10 +19,10 @@ in
   imports = [
     # Include the results of the hardware scan.
     ./hardware-configuration.nix
+    ../../users/zdtza.nix
 
     # feature modules this host uses.
     ../../modules/core.nix
-    ../../users/zdtza.nix
     ../../modules/laptop.nix
     ../../modules/windows.nix
     ../../modules/sql-server.nix

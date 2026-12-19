@@ -236,6 +236,9 @@ in
       # Loading NVIDIA KMS in initrd avoids a black screen before greetd grabs the GPU.
       boot.initrd.kernelModules = [ "nvidia" ];
 
+      # NVIDIA rejects WebKitGTK's DMA-BUF buffers, crashing WebKit apps (e.g. orca-slicer) with Wayland "Error 71".
+      environment.sessionVariables.WEBKIT_DISABLE_DMABUF_RENDERER = "1";
+
       systemd.services = {
         # logind emits PrepareForSleep(false) when the sleep target completes.
         nvidia-resume = {

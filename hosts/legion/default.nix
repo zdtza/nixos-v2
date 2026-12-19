@@ -1,7 +1,7 @@
-{ lib, pkgs, ... }:
+{ ... }:
 
 let
-  # this host's one user, referenced below instead of repeating it everywhere.
+  # this host's one user (users/zdtza.nix), passed to the feature modules below.
   user = "zdtza";
   # Select the system and Home Manager theme in one place.
   themeName = "tokyo-night";
@@ -22,7 +22,7 @@ in
 
     # feature modules this host uses.
     ../../modules/core.nix
-    ../../modules/apps.nix
+    ../../users/zdtza.nix
     ../../modules/laptop.nix
     ../../modules/windows.nix
     ../../modules/sql-server.nix
@@ -68,46 +68,7 @@ in
     themeName = themeName;
   };
 
-  # Home environment and theme.
-  home-manager.users.${user} = {
-    home.stateVersion = "26.05";
-    imports = [ ../../modules/home ];
-
-    theme.name = themeName;
-
-    # making sure that npm lib folder exists for npm link commands.
-    home.file.".npm/lib/.keep".text = "";
-
-    programs = {
-      # Enable manually to allow Stylix to target it.
-      btop.enable = true;
-      npm.enable = true;
-
-      # setting up default git credentials for private github.
-      git = {
-        enable = true;
-        settings = {
-          user.name = "Connor du Toit";
-          user.email = "connordutoit@gmail.com";
-          init.defaultBranch = "main";
-        };
-      };
-    };
-
-    # Hide launcher entries for tools that are only opened from other apps.
-    xdg.desktopEntries =
-      lib.genAttrs
-        [
-          "uuctl"
-          "qt5ct"
-          "qt6ct"
-          "nvidia-settings"
-        ]
-        (name: {
-          inherit name;
-          noDisplay = true;
-        });
-  };
+  home-manager.users.${user}.home.stateVersion = "26.05";
 
   # time zone.
   time.timeZone = "Africa/Johannesburg";
@@ -115,28 +76,7 @@ in
   # locale.
   i18n.defaultLocale = "en_ZA.UTF-8";
 
-  users.users.${user} = {
-    isNormalUser = true;
-    description = "Connor du Toit";
-    shell = pkgs.fish;
-    extraGroups = [
-      "wheel"
-      "networkmanager"
-      "video"
-      "audio"
-      "onepassword"
-      "onepassword-cli"
-      "kvm"
-    ];
-  };
-
   programs = {
-    _1password.enable = true;
-    _1password-gui = {
-      enable = true;
-      polkitPolicyOwners = [ user ];
-    };
-
     # local file sharing; also opens its firewall ports.
     localsend.enable = true;
 

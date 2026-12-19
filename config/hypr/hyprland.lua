@@ -220,24 +220,10 @@ hl.window_rule({
 -- monitors & workspaces
 -- =============================================================================
 
-local configured_monitors = {
-	{
-		output = "eDP-1",
-		mode = "1920x1080@60",
-		position = "0x0",
-		scale = 1,
-		workspaces = { 1, 2, 3 },
-		-- Used instead when this is the only connected output.
-		laptop_only_workspaces = { 1, 2, 3 },
-	},
-	{
-		output = "DP-2",
-		mode = "3440x1440@180.08Hz",
-		position = "1920x0",
-		scale = 1,
-		workspaces = { 4, 5, 6, 7, 8, 9, 10 },
-	},
-}
+-- Per-host monitor layout (config/hypr/hosts/<hostname>.lua).
+local host = require("host")
+local configured_monitors = host.monitors
+local internal_output = host.internal_output
 
 local aspect_ratio_enabled = true
 
@@ -245,8 +231,12 @@ local aspect_ratio_enabled = true
 -- laptop alone, the system is suspending anyway, and an output-less compositor
 -- orphans workspaces and strands layer-shell surfaces on stale screens.
 local function external_monitor_connected()
+	-- A host without a built-in panel is always "docked".
+	if not internal_output then
+		return true
+	end
 	for _, monitor in ipairs(hl.get_monitors()) do
-		if monitor.name ~= "eDP-1" then
+		if monitor.name ~= internal_output then
 			return true
 		end
 	end
@@ -269,7 +259,7 @@ local function workspace_layout()
 	if not docked then
 		for _, monitor in ipairs(configured_monitors) do
 			for _, workspace in ipairs(monitor.workspaces) do
-				layout[workspace] = layout[workspace] or { output = "eDP-1", persistent = false }
+				layout[workspace] = layout[workspace] or { output = internal_output, persistent = false }
 			end
 		end
 	end
@@ -593,31 +583,37 @@ bind("SUPER + L", "Lock the current session", hl.dsp.exec_cmd("qs ipc call lock 
 -- logind ignores the power key (modules/laptop.nix) so it can open the power menu instead.
 bind("XF86PowerOff", "Open or close the power menu", hl.dsp.exec_cmd("qs ipc call panels toggle power"))
 local function enable_laptop_display()
-	hl.monitor({
-		output = "eDP-1",
-		disabled = false,
-		mode = "1920x1080@60",
-		position = "0x0",
-		scale = 1,
-	})
+	for _, monitor in ipairs(configured_monitors) do
+		if monitor.output == internal_output then
+			hl.monitor({
+				output = monitor.output,
+				disabled = false,
+				mode = monitor.mode,
+				position = monitor.position,
+				scale = monitor.scale,
+			})
+		end
+	end
 end
 
-bind("switch:on:Lid Switch", "Disable the laptop display when the lid closes (external monitor only)", function()
-	if external_monitor_connected() then
-		hl.monitor({ output = "eDP-1", disabled = true })
-	end
-end, { locked = true })
-bind("switch:off:Lid Switch", "Enable the laptop display when the lid opens", function()
-	enable_laptop_display()
-	-- Rejoin the output before enabling DPMS, then re-apply once the GPU has
-	-- settled after resume in case the first modeset raced the wake-up.
-	hl.timer(function()
-		hl.dispatch(hl.dsp.dpms({ action = "enable", monitor = "eDP-1" }))
-	end, { timeout = 250, type = "oneshot" })
-	hl.timer(function()
+if internal_output then
+	bind("switch:on:Lid Switch", "Disable the laptop display when the lid closes (external monitor only)", function()
+		if external_monitor_connected() then
+			hl.monitor({ output = internal_output, disabled = true })
+		end
+	end, { locked = true })
+	bind("switch:off:Lid Switch", "Enable the laptop display when the lid opens", function()
 		enable_laptop_display()
-	end, { timeout = 1500, type = "oneshot" })
-end, { locked = true })
+		-- Rejoin the output before enabling DPMS, then re-apply once the GPU has
+		-- settled after resume in case the first modeset raced the wake-up.
+		hl.timer(function()
+			hl.dispatch(hl.dsp.dpms({ action = "enable", monitor = internal_output }))
+		end, { timeout = 250, type = "oneshot" })
+		hl.timer(function()
+			enable_laptop_display()
+		end, { timeout = 1500, type = "oneshot" })
+	end, { locked = true })
+end
 
 -- =============================================================================
 -- keybinds - window management

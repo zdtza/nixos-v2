@@ -5,9 +5,10 @@
   ...
 }:
 
-# Jellyfin media server streaming the media folder (jellyfin.mediaPath) to phones and TVs on the LAN, transcoding on the NVIDIA GPU.
+# Jellyfin media server streaming the media folder (jellyfin.mediaPath) to phones and TVs on the LAN, transcoding on the host's GPU (config.gpu).
 let
   cfg = config.jellyfin;
+  nvidia = config.gpu == "nvidia";
   group = config.users.users.${cfg.user}.group;
   # Jellyfin's default HTTP port; the NixOS module doesn't expose it.
   url = "http://localhost:8096";
@@ -82,24 +83,36 @@ in
       inherit (cfg) user openFirewall;
       inherit group;
 
-      hardwareAcceleration = {
-        enable = true;
-        type = "nvenc";
-        device = "/dev/nvidia0";
-      };
+      # NVENC on NVIDIA, VA-API on AMD.
+      hardwareAcceleration =
+        if nvidia then
+          {
+            enable = true;
+            type = "nvenc";
+            device = "/dev/nvidia0";
+          }
+        else
+          {
+            enable = true;
+            type = "vaapi";
+            device = "/dev/dri/renderD128";
+          };
       # Keep transcoding settings here; dashboard edits are reset on restart.
       forceEncodingConfig = true;
       transcoding = {
         enableHardwareEncoding = true;
-        # Everything the GTX 1650's NVDEC can decode.
+        # NVIDIA: everything the GTX 1650's NVDEC can decode. AMD: what any
+        # Polaris-or-newer VCN/UVD decodes; widen this for a specific card.
         hardwareDecodingCodecs = {
           h264 = true;
           hevc = true;
           hevc10bit = true;
+          vp9 = true;
+        }
+        // lib.optionalAttrs nvidia {
           mpeg2 = true;
           vc1 = true;
           vp8 = true;
-          vp9 = true;
         };
         hardwareEncodingCodecs.hevc = true;
       };
@@ -124,7 +137,7 @@ in
 
     systemd.services.jellyfin.serviceConfig = {
       # NVENC also needs the control and memory devices next to /dev/nvidia0.
-      DeviceAllow = [
+      DeviceAllow = lib.optionals nvidia [
         "/dev/nvidiactl rw"
         "/dev/nvidia-uvm rw"
         "/dev/nvidia-uvm-tools rw"

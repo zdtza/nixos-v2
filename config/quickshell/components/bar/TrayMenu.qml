@@ -72,8 +72,8 @@ PopupWindow {
         if (position < 0)
             position = offset > 0 ? 0 : keyboardEntryIndices.length - 1;
         else
-            position = (position + offset + keyboardEntryIndices.length)
-                % keyboardEntryIndices.length;
+            position = Math.max(0, Math.min(keyboardEntryIndices.length - 1,
+                position + offset));
         selectEntry(keyboardEntryIndices[position]);
         submenuEntry = null;
     }

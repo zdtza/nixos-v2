@@ -5,7 +5,7 @@
   ...
 }:
 
-# Jellyfin media server streaming ~/Media to phones and TVs on the LAN, transcoding on the NVIDIA GPU.
+# Jellyfin media server streaming the media folder (jellyfin.mediaPath) to phones and TVs on the LAN, transcoding on the NVIDIA GPU.
 let
   cfg = config.jellyfin;
   group = config.users.users.${cfg.user}.group;
@@ -130,7 +130,7 @@ in
         "/dev/nvidia-uvm-tools rw"
         "/dev/nvidia-modeset rw"
       ];
-      # Hide the rest of /home; expose only the media folder, read-only.
+      # Hide /home and expose the media folder read-only (it may live in /home or elsewhere).
       ProtectHome = "tmpfs";
       BindReadOnlyPaths = [ cfg.mediaPath ];
     };

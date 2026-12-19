@@ -33,6 +33,15 @@ let
     };
 in
 {
+  # The system-level nix.gc (modules/core.nix) runs as root and never expires generations of the per-user
+  # profile in ~/.local/state/nix/profiles, so without this they pile up as GC roots and pin old store paths.
+  # This timer only expires them: the weekly system GC then frees what they held.
+  services.home-manager.autoExpire = {
+    enable = true;
+    timestamp = "-7 days";
+    frequency = "weekly";
+  };
+
   systemd.user.targets.session-unlocked.Unit = {
     Description = "Graphical session unlocked once";
     PartOf = [ target ];

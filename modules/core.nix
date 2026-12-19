@@ -128,6 +128,9 @@ in
         # Weekly TRIM keeps SSD write performance up.
         fstrim.enable = true;
 
+        # Cap system logs; journald drops the oldest entries to stay under it.
+        journald.settings.Journal.SystemMaxUse = "500M";
+
         gvfs.enable = true;
 
         # CUPS provides its web UI; Avahi discovers network printers.

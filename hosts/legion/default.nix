@@ -47,6 +47,8 @@ in
 
   jellyfin = {
     inherit user;
+    # Lives on the /data drive, not in /home.
+    mediaPath = "/data/media";
     # Server only at boot; the web UI still opens only from the desktop entry.
     autoStart = true;
   };
